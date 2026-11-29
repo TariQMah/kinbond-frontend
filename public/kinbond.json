@@ -1,0 +1,24 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "explorer": "https://stellar.expert/explorer/testnet",
+  "bond": {
+    "code": "KINB27",
+    "issuer": "GDYLLWVWRK4RHKQ7JRNVGXLPZK4OCZIGKDYAELW5WSIQP4GVCLD7OGNT",
+    "sac": "CDPIU22MXKL7YKDAV6P6MMDUIP7SQNB2DJ34EOLVTQ5WEWC3BBMNT4L3",
+    "name": "Kinbond demo diaspora bond 2027",
+    "couponBps": 600,
+    "periodsPerYear": 2
+  },
+  "payout": {
+    "code": "KUSD",
+    "issuer": "GAXSLXD2DTQ2EP2SOSHJAM2GOIG5ZJ2H7DBUZDNFBOTGEOVKRGFIBM2D",
+    "sac": "CCMQXESXOV6YIF36MUKBCVRNOEFHOMJXWB5B5UXX52E7R3QYNMIRUVZK"
+  },
+  "couponDistributor": "CDK4U3FY5HYTQIPHIA3NOR6UWLJDZALIQMM4MJJ7NOU2FCMQNCWBYO7H",
+  "distributors": ["GD4J5UJSHV4PRP7NVVVRCF3LWOMDL5BTWQFYTCQBOJFJISWF4KS4JK2M"],
+  "approvalServer": "http://localhost:8008",
+  "testnetRun": "https://github.com/kinbond/kinbond-backend/blob/main/docs/testnet-run.json"
+}
