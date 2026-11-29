@@ -14,6 +14,8 @@
 
 # kinbond-frontend
 
+**Live: [kinbond-frontend.vercel.app](https://kinbond-frontend.vercel.app)**, reading the demo bond from Stellar testnet.
+
 The investor portal for **Kinbond**, a reference stack for diaspora bonds on
 Stellar. It reads the bond straight from the chain, and lets an investor
 with Freighter open trustlines, onboard, transfer through the issuer's SEP-8
