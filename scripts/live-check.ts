@@ -5,11 +5,13 @@
 //   KINBOND_KEYS=../kinbond-backend/out/testnet-keys.local.json \
 //     npx tsx scripts/live-check.ts transfer alice <G...> 5 [--server http://localhost:8008]
 //   ... live-check.ts claim alice <period>
+//   ... live-check.ts onboard carol <CC> [--no-auth]   SEP-10 sign-in, then onboarding
 import { readFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk';
 import { parseConfig } from '../src/config';
-import { buildPayment, checkRevision, claim, requestApproval, signAndSubmit } from '../src/chain/actions';
+import { buildPayment, checkRevision, claim, onboard, requestApproval, signAndSubmit } from '../src/chain/actions';
+import { login } from '../src/chain/webauth';
 import { liveChain } from '../src/chain/live';
 import type { Wallet } from '../src/wallet';
 
@@ -52,7 +54,18 @@ if (cmd === 'transfer' && a && b) {
   console.log('claimed before:', await chain.isClaimed(c.period, c.holder), 'amount:', c.amount.toString());
   console.log('claim tx:', await claim(wallet, cfg, c));
   console.log('claimed after:', await chain.isClaimed(c.period, c.holder));
+} else if (cmd === 'onboard' && a) {
+  const url = `${cfg.approvalServer}/onboard?account=${wallet.address}`;
+  const fields = { address_country_code: a, email_address: 'live-check@example.org' };
+  if (args.includes('--no-auth')) {
+    // What an attacker without the key can do: try onboarding someone else's account.
+    console.log('without a token:', await onboard(url, fields).catch((e: Error) => `refused: ${e.message}`));
+  } else {
+    const token = await login(cfg, wallet);
+    console.log('signed in:', token ? 'yes (SEP-10 token)' : 'server has no SEP-10');
+    console.log('onboarding:', await onboard(url, fields, token));
+  }
 } else {
-  console.error('usage: live-check.ts transfer <key> <G...> <amount> | claim <key> <period>');
+  console.error('usage: live-check.ts transfer <key> <G...> <amount> | claim <key> <period> | onboard <key> <CC> [--no-auth]');
   process.exit(2);
 }
