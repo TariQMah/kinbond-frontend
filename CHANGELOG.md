@@ -5,6 +5,13 @@ the interface may still change.
 
 ## [Unreleased]
 
+### Added
+- SEP-10 sign-in before onboarding. The portal reads `WEB_AUTH_ENDPOINT` and
+  `SIGNING_KEY` from the server's `stellar.toml` and checks the challenge
+  before the wallet signs: right signing key, sequence 0, this account, this
+  domain. A forged challenge or an endpoint on another origin is never
+  signed.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

@@ -47,6 +47,11 @@ the five-operation sandwich around the payment the investor asked for:
 - a bounded fee and expiry
 
 Anything else is refused with the reason, and the Sign button never appears.
+
+Onboarding signs in with **SEP-10** first. The portal checks the challenge
+the same way before the wallet signs it: it must be signed by the
+`SIGNING_KEY` the server publishes in `stellar.toml`, have sequence 0 (so it
+can never be submitted), and name this account and this domain.
 [test/checkRevision.test.ts](test/checkRevision.test.ts) tampers with each
 of these in turn.
 
