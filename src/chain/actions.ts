@@ -180,11 +180,11 @@ export async function openTrustlines(wallet: Wallet, cfg: Config, need: { bond: 
   return signAndSubmit(wallet, cfg, b.build());
 }
 
-/** POST the SEP-8 onboarding action. */
-export async function onboard(actionUrl: string, fields: Record<string, string>): Promise<string> {
+/** POST the SEP-8 onboarding action, with a SEP-10 token when the server uses one. */
+export async function onboard(actionUrl: string, fields: Record<string, string>, token?: string | null): Promise<string> {
   const res = await fetch(actionUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(fields),
   });
   const body = (await res.json().catch(() => ({}))) as { result?: string; message?: string; error?: string };
