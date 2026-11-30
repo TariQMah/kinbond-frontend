@@ -137,7 +137,8 @@ export function TransferPage() {
           )}
           {stage.kind === 'refused' && /can't be reached/.test(stage.text) && (
             <p className="small muted">
-              The demo approval server isn't hosted. Run <code>kinbond-backend</code> locally and open this page with{' '}
+              The demo approval server runs on a free plan that sleeps when idle and can take up to a minute to wake.
+              Try again shortly. To use your own, run <code>kinbond-backend</code> and open this page with{' '}
               <code>?server=http://localhost:8008</code>.
             </p>
           )}

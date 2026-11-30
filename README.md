@@ -82,8 +82,11 @@ Horizon and RPC URLs, the bond and payout assets, the distributor contract,
 and the approval server. Point it at another bond by editing that file; no
 rebuild is needed.
 
-The demo approval server isn't hosted. To try transfers, run kinbond-backend
-locally and open the portal with `?server=http://localhost:8008`. Coupon
+Transfers go through the demo approval server at
+[kinbond-backend.onrender.com](https://kinbond-backend.onrender.com/health).
+It's on Render's free plan, so after a quiet spell the first request can
+take up to a minute while it wakes. To use your own, run kinbond-backend
+and open the portal with `?server=http://localhost:8008`. Coupon
 proofs come from the approval server when it's up, otherwise from the
 snapshots published with the site in `public/data/`. A snapshot for another
 contract deployment is ignored.

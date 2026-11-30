@@ -19,6 +19,6 @@
   },
   "couponDistributor": "CDK4U3FY5HYTQIPHIA3NOR6UWLJDZALIQMM4MJJ7NOU2FCMQNCWBYO7H",
   "distributors": ["GD4J5UJSHV4PRP7NVVVRCF3LWOMDL5BTWQFYTCQBOJFJISWF4KS4JK2M"],
-  "approvalServer": "http://localhost:8008",
+  "approvalServer": "https://kinbond-backend.onrender.com",
   "testnetRun": "https://github.com/kinbond/kinbond-backend/blob/main/docs/testnet-run.json"
 }

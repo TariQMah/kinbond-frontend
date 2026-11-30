@@ -4,9 +4,6 @@ What's next, roughly in order. Each item becomes issues when it's picked up.
 
 ## Next
 
-- **Host the approval server for the demo**, so transfers work on the
-  public site without running the backend locally (needs the backend's
-  durable register first).
 - **Smaller first load.** The Stellar SDK is most of the 190 kB (gzip)
   bundle. Load it only for the pages that sign, and read Overview and
   Register over plain HTTP.
