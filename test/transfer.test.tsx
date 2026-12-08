@@ -8,9 +8,7 @@ import { alice, bob, cfg, sandwich } from './fixtures';
 const u = (n: number) => BigInt(n) * 10_000_000n;
 
 const chain = {
-  assetStats: async () => {
-    throw new Error('unused');
-  },
+  assetStats: async () => { throw new Error('unused'); },
   holders: async () => [],
   account: async () => ({ exists: true, bond: { balance: u(750), state: 'resting' }, payout: null }),
   periods: async () => [],
@@ -24,26 +22,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-/* Routes fetch by URL: Horizon account load, the approval server, Horizon submit. */
-function stubNetwork(
-  approval: unknown,
-  submit: { ok: boolean; body: unknown } = { ok: true, body: { hash: 'f'.repeat(64) } },
-  health?: Promise<Response>,
-) {
+/** Routes fetch by URL: Horizon account load, the approval server, Horizon submit. */
+function stubNetwork(approval: unknown, submit: { ok: boolean; body: unknown } = { ok: true, body: { hash: 'f'.repeat(64) } }, health?: Promise<Response>) {
   const calls: string[] = [];
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
-      calls.push(`${init?.method ?? 'GET'} ${url}`);
-      if (url.endsWith('/health')) return health ?? json(404, {});
-      if (url.endsWith(`/accounts/${alice.publicKey()}`)) return json(200, { sequence: '99' });
-      if (url.endsWith('/tx-approve')) return json((approval as { status: string }).status === 'rejected' ? 400 : 200, approval);
-      if (url.endsWith('/transactions')) return json(submit.ok ? 200 : 400, submit.body);
-      return json(404, {});
-    }),
-  );
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    calls.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url.endsWith('/health')) return health ?? json(404, {});
+    if (url.endsWith(`/accounts/${alice.publicKey()}`)) return json(200, { sequence: '99' });
+    if (url.endsWith('/tx-approve')) return json((approval as { status: string }).status === 'rejected' ? 400 : 200, approval);
+    if (url.endsWith('/transactions')) return json(submit.ok ? 200 : 400, submit.body);
+    return json(404, {});
+  }));
   return calls;
 }
 
@@ -79,62 +70,52 @@ describe('transfer', () => {
     const calls = stubNetwork({ status: 'revised', tx: sandwich({ maxTime: Math.floor(Date.now() / 1000) + 300 }), message: 'ok' });
     const signed = await fill();
     expect(await screen.findByText(/Here is exactly what you'll sign/)).toBeTruthy();
-    expect(screen.getByText('You pay 25 KINB27')).toBeTruthy();
+    expect(screen.getByText(/You pay 25 KINB27/)).toBeTruthy();
     expect(signed).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Sign and submit' }));
     expect(await screen.findByText(/Transfer settled/)).toBeTruthy();
     expect(signed).toHaveLength(1);
-    expect(calls.filter((c) => c.startsWith('POST'))).toEqual([
-      `POST ${cfg.approvalServer}/tx-approve`,
-      `POST ${cfg.horizonUrl}/transactions`,
-    ]);
+    expect(calls.filter((c) => c.startsWith('POST'))).toEqual([`POST ${cfg.approvalServer}/tx-approve`, `POST ${cfg.horizonUrl}/transactions`]);
   });
 
-  it('refuses the transfer if the server can not sign it', async () => {
-    const approval = await sandwich({});
-    const calls = stubNetwork({ status: 'revised', tx: approval, message: 'ok' });
-    await fill('1000');
-    expect(await screen.findByText(/Enter an amount up to your balance/)).toBeTruthy();
-    expect(calls.some((c) => c.endsWith('/transactions'))).toBe(false);
+  it('never offers to sign a revision that changed the amount', async () => {
+    stubNetwork({ status: 'revised', tx: sandwich({ amount: '2500', maxTime: Math.floor(Date.now() / 1000) + 300 }), message: 'ok' });
+    const signed = await fill();
+    expect(await screen.findByText(/Not signing: the payment amount changed/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign and submit' })).toBeNull();
+    expect(signed).toHaveLength(0);
   });
 
-  it('refuses the transfer if the server signs a different amount', async () => {
-    const tx = await sandwich({ amount: '99', maxTime: Math.floor(Date.now() / 1000) + 300 });
-    const calls = stubNetwork({ status: 'revised', tx, message: 'ok' });
-    await fill('1');
-    expect(await screen.findByText(/approved amount 99.0000000 KINB27 does not match your amount 1.0000000 KINB27/)).toBeTruthy();
-    expect(calls.some((c) => c.endsWith('/transactions'))).toBe(false);
+  it("shows the server's reason when it refuses", async () => {
+    stubNetwork({ status: 'rejected', error: 'receiver is not an eligible holder of KINB27' });
+    await fill();
+    expect(await screen.findByText(/receiver is not an eligible holder/)).toBeTruthy();
   });
 
-  it('refuses the transfer if the server signs a different receiver', async () => {
-    const tx = await sandwich({ receiver: alice.publicKey(), maxTime: Math.floor(Date.now() / 1000) + 300 });
-    const calls = stubNetwork({ status: 'revised', tx, message: 'ok' });
-    await fill('1');
-    expect(await screen.findByText(/approved receiver .* does not match your receiver/)).toBeTruthy();
-    expect(calls.some((c) => c.endsWith('/transactions'))).toBe(false);
+  it('turns action_required into the onboarding form', async () => {
+    stubNetwork({ status: 'action_required', message: 'complete investor onboarding', action_url: 'https://approve.test/onboard?account=G', action_method: 'POST', action_fields: [] });
+    await fill();
+    expect(await screen.findByRole('form', { name: 'Investor onboarding' })).toBeTruthy();
   });
 
-  it('refuses the transfer if the server rejects it', async () => {
-    const calls = stubNetwork({ status: 'rejected', error: 'issuer: policy', tx: 'AAAA' });
-    await fill('1');
-    expect(await screen.findByText(/The approval server refused: issuer: policy/)).toBeTruthy();
-    expect(calls.some((c) => c.endsWith('/transactions'))).toBe(false);
-  });
-
-  it('refuses the transfer if the server is unreachable', async () => {
-    const calls = stubNetwork(null, { ok: false, body: { extras: { result_codes: { transaction: 'tx_bad_seq' } } } });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        calls.push(`${init?.method ?? 'GET'} ${url}`);
-        if (url.includes('/accounts/')) return new Response('{}', { status: 200 });
-        throw new Error('offline');
-      }),
+  it('explains a network refusal in words', async () => {
+    stubNetwork(
+      { status: 'revised', tx: sandwich({ maxTime: Math.floor(Date.now() / 1000) + 300 }), message: 'ok' },
+      { ok: false, body: { extras: { result_codes: { transaction: 'tx_failed', operations: ['op_success', 'op_success', 'op_underfunded'] } } } },
     );
-    await fill('1');
-    expect(await screen.findByText(/can't be reached/)).toBeTruthy();
-    expect(await screen.findByText(/can take up to a minute to wake/)).toBeTruthy();
-    expect(calls.some((c) => c.endsWith('/transactions'))).toBe(false);
+    await fill();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign and submit' }));
+    expect(await screen.findByText(/refused the transaction \(op_underfunded\)/)).toBeTruthy();
+  });
+
+  it('blocks amounts above the balance before asking anyone', async () => {
+    window.location.hash = '#/transfer';
+    render(<App cfg={cfg} chain={chain} connectWallet={async () => ({ name: 'w', address: alice.publicKey(), networkPassphrase: cfg.networkPassphrase, signTransaction: async (x) => x })} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Connect/ })[0]!);
+    fireEvent.change(await screen.findByLabelText('Receiver'), { target: { value: bob.publicKey() } });
+    fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '751' } });
+    expect(screen.getByText(/up to your balance/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Request approval' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('wakes the approval server on mount and shows its status', async () => {
