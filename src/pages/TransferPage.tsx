@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { isAmount, show, toStroops } from '../amount';
 import { useApp } from '../context';
@@ -19,6 +19,8 @@ type Stage =
   | { kind: 'onboard'; message: string; actionUrl: string }
   | { kind: 'pending'; text: string };
 
+type ServerStatus = 'waking' | 'ready' | 'unreachable';
+
 export function TransferPage() {
   const { cfg, chain, wallet } = useApp();
   const addr = wallet?.address;
@@ -26,12 +28,35 @@ export function TransferPage() {
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
+  const [serverStatus, setServerStatus] = useState<ServerStatus>('waking');
+  const serverPinged = useRef(false);
+  useEffect(() => {
+    // Wake the demo approval server as soon as the page mounts, so the
+    // first "Request approval" does not pay the cold-start delay. One ping
+    // per page visit; the ref also keeps StrictMode's double effect run in
+    // dev from pinging twice.
+    if (serverPinged.current) return;
+    serverPinged.current = true;
+    let cancelled = false;
+    fetch(`${cfg.approvalServer}/health`)
+      .then((res) => {
+        if (!cancelled) setServerStatus(res.ok ? 'ready' : 'unreachable');
+      })
+      .catch(() => {
+        if (!cancelled) setServerStatus('unreachable');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cfg.approvalServer]);
 
   if (!wallet) return <ConnectPrompt what={`send ${cfg.bond.code}`} />;
 
   const balance = acct.data?.bond.balance ?? 0n;
   const toOk = StrKey.isValidEd25519PublicKey(to.trim()) && to.trim() !== wallet.address;
   const amtOk = isAmount(amount) && toStroops(amount) <= balance;
+  const serverStatusText =
+    serverStatus === 'waking' ? 'waking up…' : serverStatus === 'ready' ? 'ready' : 'unreachable';
 
   const ask = async (e: FormEvent) => {
     e.preventDefault();
@@ -97,7 +122,7 @@ export function TransferPage() {
             </button>
           </div>
           <p className="small muted" style={{ margin: 0 }}>
-            Approval server: <code>{cfg.approvalServer}</code>
+            Approval server: <code>{cfg.approvalServer}</code> — <span aria-live="polite">{serverStatusText}</span>
           </p>
         </form>
 
