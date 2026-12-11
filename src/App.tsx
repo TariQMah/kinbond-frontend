@@ -5,6 +5,7 @@ import { Ctx, type AppCtx } from './context';
 import { connectFreighter, type Wallet } from './wallet';
 import { usePage } from './router';
 import { Shell } from './components/Shell';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { OverviewPage } from './pages/OverviewPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { PortfolioPage } from './pages/PortfolioPage';
@@ -40,10 +41,12 @@ export function App({ cfg, chain, connectWallet = connectFreighter }: { cfg: Con
   return (
     <Ctx.Provider value={value}>
       <Shell page={page}>
-        {page === 'overview' && <OverviewPage />}
-        {page === 'register' && <RegisterPage />}
-        {page === 'portfolio' && <PortfolioPage />}
-        {page === 'transfer' && <TransferPage />}
+        <ErrorBoundary key={page} page={page}>
+          {page === 'overview' && <OverviewPage />}
+          {page === 'register' && <RegisterPage />}
+          {page === 'portfolio' && <PortfolioPage />}
+          {page === 'transfer' && <TransferPage />}
+        </ErrorBoundary>
       </Shell>
     </Ctx.Provider>
   );
